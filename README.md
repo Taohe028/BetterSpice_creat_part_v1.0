@@ -1,4 +1,4 @@
-# BetterSpice_creat_part_v1.0
+# BetterSpice_create_part_v1_0
 
 **一个 DeepSeek Harness（DSH）技能：在 BetterSPICE 1.2.0 里按数据手册新建元件模型（`.bspart`）并放进电路。**
 
