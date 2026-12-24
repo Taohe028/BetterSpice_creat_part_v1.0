@@ -1,0 +1,91 @@
+{
+  "schema": "bspice-fastpath-timing/1.2",
+  "tool_version": "1.2.0",
+  "timestamp": "2026-12-24T15:39:02Z",
+  "total_s": 0.768,
+  "budget_s": 60.0,
+  "within_budget": true,
+  "phases": [
+    {
+      "name": "assess_validate",
+      "seconds": 0.04
+    },
+    {
+      "name": "create_part",
+      "seconds": 0.317
+    },
+    {
+      "name": "locate_and_copy",
+      "seconds": 0.192
+    },
+    {
+      "name": "readback",
+      "seconds": 0.214
+    }
+  ],
+  "command": "install",
+  "ok": true,
+  "mpn": "JZC-11FH 012-1H1L",
+  "bspart": "C:\\Users\\admin\\Desktop\\工作区\\JZC-11FH_012-1H1L.bspart",
+  "appdata_part": "C:\\Users\\admin\\AppData\\Roaming\\BetterSPICE\\parts\\jzc-11fh-012-1h1l.bspart",
+  "appdata_sha256": "c620d6cb483c0c255f513fba906cca5907462c1a81097120701920476dfa8060",
+  "apply_result": {
+    "added": [],
+    "applied": true,
+    "mode": "app",
+    "summary": "Part JZC-11FH 012-1H1L (relay spst_no)"
+  },
+  "copies": [
+    {
+      "path": "C:\\Users\\admin\\Desktop\\工作区\\JZC-11FH_012-1H1L.bspart",
+      "action": "already_same",
+      "sha256": "c620d6cb483c0c255f513fba906cca5907462c1a81097120701920476dfa8060"
+    },
+    {
+      "path": "D:\\BetterSPICE\\parts\\library\\jzc-11fh-012-1h1l.bspart",
+      "action": "already_same",
+      "sha256": "c620d6cb483c0c255f513fba906cca5907462c1a81097120701920476dfa8060"
+    }
+  ],
+  "partdefs_match_appdata": true,
+  "assessment": {
+    "ok": true,
+    "mpn": "JZC-11FH 012-1H1L",
+    "kind": "electromech.relay",
+    "source": {
+      "level": "pdf",
+      "url": "https://www.qlrelay.com/ProductDetail/9778495.html",
+      "accessed": null
+    },
+    "sanity": {
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "relay_variant": "spst_no",
+      "relay_p_coil_check": {
+        "p_coil": 0.2,
+        "v2_over_r": 0.2
+      }
+    },
+    "validate": {
+      "ok": true,
+      "exit": 0,
+      "errors": 0,
+      "warnings": 0,
+      "message": "validated 1 part file(s): 0 error(s), 0 warning(s)"
+    },
+    "risk": {
+      "level": "high",
+      "flags": [
+        "high_risk_kind",
+        "derived_values_present",
+        "pin_numbers_external_evidence"
+      ],
+      "requires_quick_review": true,
+      "derived_fields": [
+        "v_dropout",
+        "v_pickup"
+      ]
+    }
+  }
+}
