@@ -1,5 +1,7 @@
 # BetterSPICE 1.2.0 向导字段 ↔ .bspart key（实测）
 
+> **参数来源（v1.1）**：默认先查 `https://datasheet.eeworld.com.cn/` 的「规格参数」网页（不下载 PDF），方法见 `eeworld-lookup.md`。下面的「手册」通称只要页面/PDF 任一处给出的值即可；网页来源写 URL+行名，不编 PDF 页码。
+
 ## .bspart 骨架
 
 ```json
@@ -31,7 +33,7 @@
 
 - 每个 `electrical.<key>` 是一格：`{min, typ, max, unit, note}`，**哪个列有值就放哪个键**；`unit` 字符串见各表。
 - `model.live.p` 只放**要覆盖模型默认值**的参数（例如 `k`）。
-- 内置 kind（`passives.cmc` / `protection.fuse` / `protection.mov`）不必写 `symbol`，`create-part` 会用内置符号；自定义符号才要 `symbol` 且会被要求 `--justify`。
+- 内置 kind（`passives.cmc` / `protection.fuse` / `protection.mov` / `electromech.relay` 等）不必写 `symbol`，`create-part` 会用内置符号；自定义符号才要 `symbol` 且会被要求 `--justify`。
 - 可用 `bspice parts new --template <kind> -o <file>` 拿当前版本的模板与提示（note）。
 - 只读/仅保存字段（向导里写「仅保存」）不进仿真，但仍要按手册填对。
 
@@ -120,3 +122,58 @@
   当前默认 `alpha=30, r_bulk=1Ω` 会让 50 A 钳位只有 ~800 V（手册 925 V），偏乐观。
   改它必须写明「推导，非手册」。
 - 手册的 `max AC` 是 `V_rms`；`V_DC`、浪涌电流、漏电流等向导无字段时记录备查。
+
+---
+
+## 继电器 `electromech.relay`（device `relay`；实测模板 1.2.0）
+
+**先选对型号/线圈档**：同一系列常有多个线圈功率档（如 D=0.45W、L=0.2W），要拿订货码对应的那一行，不能取错表。
+
+### 字段 ↔ 模型参数 ↔ 列
+
+| 向导字段 | bspart key | 单位 | 允许的列 | 模型参数（`p`） |
+|---|---|---|---|---|
+| Nominal coil voltage * | `v_coil` | V | typ | `vcoil` |
+| Coil resistance * | `r_coil` | Ω | typ | `rcoil` |
+| Must-operate voltage | `v_pickup` | V | max | `vpick` |
+| Must-release voltage | `v_dropout` | V | min | `vdrop` |
+| Operate time | `t_operate` | s | typ, max | `t_op`（**时间**） |
+| Release time | `t_release` | s | typ, max | `t_rel` |
+| Contact resistance | `r_contact` | Ω | max | `ron` |
+| Rated contact current | `i_contact` | A | max | `imax` |
+| Max switching voltage | `v_contact` | V | max | `vmax` |
+| Contact bounce time | `bounce` | s | max | `bounce` |
+| Built-in coil diode | `coil_diode` | 0/1 | typ | `diode` |
+| Coil power | `p_coil` | W | typ | — 仅保存 |
+| Maximum switching current | `v_contact_max` | A | max | — 仅保存 |
+| Mechanical life | `life_mech` | 次 | min | — 仅保存 |
+| Electrical life | `life_elec` | 次 | min | — 仅保存 |
+| Operating temperature range | `t_op` | °C | min, max | — 仅保存（**不是模型时间**） |
+| Pin count | `package.fields.pin_count` | — | typ | — |
+
+**必须注意的命名/列位陷阱**
+
+- `electrical.t_op`（°C，仅保存）≠ 模型 `t_op`（s，来自 `electrical.t_operate`）。`t_operate`/`t_release` 手册写 “10 ms Max” 时填 `max:0.01`、typ 留空；应用取 max 进 `p.t_op`/`p.t_rel`。不要给时间为 min 或错放 temperature。
+- `v_contact_max` 的名字像“电压”，实际是 **Maximum switching current（A）**；`v_contact` 才是最大切换电压（V）。
+- `i_contact` 标称“额定触点电流”，可来自 Rated Load 或 Max Switching Current；数据手册可能按电压/认证给多个值（如 18A@277VAC、20A@125VAC、Max Switching Current 20A）。单值 `imax` 没法表达联合降额：选有依据的值（常用最大切换电流/订货码值），把各电压档写进 note。不要把它和 `vmax` 的组合当成能自动降额。
+- `r_coil` 的 ±10% 是容差：模板只有 typ 列，typ 写标称阻值，把 ±% 和测试温度写在 note，别硬造 min/max。
+- `coil_diode`：`1` 只用于订货码/接线图明确带二极管；`0` 表示无（p.3 接线图纯线圈、订货码无二极管后缀）。注意某些厂家的 `D` 是线圈功率档（0.45W）不是二极管。
+- 模型还有未列在模板里的默认参数：`roff=1 GΩ`、`lcoil=50 mH`、`lcoil_closed=1.5×lcoil`、`polar=0`、`state=0`、温度相关默认 25°C/0；数据手册没给就不填，交付时列「模型默认值」并说明影响。
+- `v_pickup`/`v_dropout` 常以“% of nominal”给：`0.75×Vnom` 进 `v_pickup.max`，`0.10×Vnom` 进 `v_dropout.min`；note 标 `DERIVED`，说明是 max/min 限值。不要把它当作典型值填 typ。
+- `bounce` 多数继电器手册没有 → 留空（模型默认 0 s，不模拟弹跳）；不要从别的型号或经验补。
+
+### variant 与引脚
+
+- `identity.variant` 取 `spdt` / `spst_no` / `spst_nc` / `dpst_no` / `dpdt` / `4pdt` / `reed`；**模板默认 5 脚 SPDT，不是所有继电器**。如 SPST-NO 要写 4 个功能脚并设 `identity.variant:"spst_no"`。
+- SPST-NO 的 `package.pins` 函数集合：`coil+`, `coil−`, `com`, `no`（4 个）。`coil−` 用模板的 **U+2212 `−`**，不是 ASCII `-`。名字可按数据手册 `COIL+`/`COIL−`/`NO`/`COM`。
+- 引脚号必须来自证据（手动 pin 数字/官方图/EasyEDA/封装图）；数据手册若没有数字脚号，必须注明外部证据来源，不能冒充官方明示。线圈无极性时 `+`/`-` 是约定，要注明。
+- 应用由 `identity.variant` 选符号；`electrical` 的值经上表映射自动生成实例 `p`，不用手写 `model.live.p`（只有要覆盖默认值才写）。
+- 可用 `bspice app place-part --part-ref '<带空格的完整MPN>'`；不要用下划线文件名冒充分件号。
+
+### 已验证实例：JZC-11FH 012-1H1L（QLRELAY，SPST-NO）
+
+- 订货码：`012`=DC12V，`1H`=1 Form A/一组常开，`1`=20A 规格，`L`=0.2W 线圈（不是 D=0.45W 表）；无特殊脚宽选项（标准 1.3mm）。
+- 值（来自规格书 L 档 12V 行 + p.1/p.3）：`v_coil=12 V`, `r_coil=720 Ω`（±10%）; `v_pickup=9 V max`（75%×12，推导）; `v_dropout=1.2 V min`（10%×12，推导）; `t_operate=0.01 s max`, `t_release=0.01 s max`（手册只给 Max，typ 空）; `r_contact=0.1 Ω max`; `i_contact=20 A max`（Max Switching Current；note 记 18A@277/20A@125）; `v_contact=277 V max`; `bounce` 空; `coil_diode=0`; `p_coil=0.2 W`; `v_contact_max=20 A`; `life_mech=1e7`, `life_elec=1e5`; `t_op=-40..85 C`; `pin_count=4`。
+- `identity.variant:"spst_no"`；EasyEDA/LCSC 引脚号：`1=coil+`、`2=coil−`、`3=no`、`4=com`（官方 p.3 无数字脚号，非极性线圈 1/2 +/− 是约定）。
+- 放置回读 `p` 示例：`vcoil12,rcoil720,vpick9,vdrop1.2,t_op0.01,t_rel0.01,ron0.1,imax20,vmax277,diode0`；无 `model` 键时引擎默认 `roff=1GΩ,lcoil=50mH,lcoil_closed=75mH,polar=0,state=0`。
+- 页面/手册冲突：官方网页特点曾写 16A/277VAC、20A/250VAC，PDF p.1 为 18A 277VAC、20A 125VAC；以你选定的来源表格为准并注明冲突，别静默混用。
