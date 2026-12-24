@@ -1,0 +1,208 @@
+{
+  "bspart": "1.0",
+  "electrical": {
+    "coil_diode": {
+      "note": "No built-in coil diode: the p.3 wiring diagram shows a plain coil with no suppression diode; the ordering breakdown (p.2) offers no diode suffix (L is coil power 0.2 W, not a diode). Encoded as 0 = not fitted.",
+      "source": {
+        "page": 3,
+        "row": "Coil terminals connect only to the coil symbol",
+        "table": "WIRING DIAGRAM"
+      },
+      "typ": 0,
+      "unit": "0/1"
+    },
+    "i_contact": {
+      "max": 20,
+      "note": "Rated contact current / maximum switching current 20 A (p.1: Max. Switching Current 20 A; ordering code load-current spec 1 = 20 A on p.2). Resistive load rating is voltage-dependent: 18 A at 277 VAC and 20 A at 125 VAC (p.1); 20 A is the quoted maximum and the value used for the model's imax limit.",
+      "source": {
+        "page": 1,
+        "row": "Max. Switching Current / Rating Load (Resistive)",
+        "table": "CONTACT PARAMETERS"
+      },
+      "unit": "A"
+    },
+    "life_elec": {
+      "min": 100000,
+      "note": "Electrical life 1 x 10^5 operations at 1800 operations/hour (p.1, Life table). Informational; not a simulation parameter.",
+      "source": {
+        "page": 1,
+        "row": "Electrical Life",
+        "table": "CHARACTERISTICS - Life"
+      },
+      "unit": ""
+    },
+    "life_mech": {
+      "min": 10000000,
+      "note": "Mechanical life 1 x 10^7 operations at 10800 operations/hour (p.1, Life table). Informational; not a simulation parameter.",
+      "source": {
+        "page": 1,
+        "row": "Mechanical Life",
+        "table": "CHARACTERISTICS - Life"
+      },
+      "unit": ""
+    },
+    "p_coil": {
+      "note": "Rated coil power about 0.2 W for the L coil code (p.2, COIL RATINGS L table; ordering information: L = 0.2 W). Datasheet says 'About 0.2 W'.",
+      "source": {
+        "page": 2,
+        "row": "Rated power - About 0.2 W",
+        "table": "COIL RATINGS (at 23 C) - L (0.2 W) coil"
+      },
+      "typ": 0.2,
+      "unit": "W"
+    },
+    "r_coil": {
+      "note": "Coil resistance: 720 Ohm +/-10 % at 23 C; nominal current 16.67 mA; L (0.2 W) coil table, 12 VDC row (p.2). Tolerance is kept in this note; the model uses the typical value.",
+      "source": {
+        "page": 2,
+        "row": "Coil Resistance = 720 Ohm (+/-10 %) at 12 VDC",
+        "table": "COIL RATINGS (at 23 C) - L (0.2 W) coil"
+      },
+      "typ": 720,
+      "unit": "Ohm"
+    },
+    "r_contact": {
+      "max": 0.1,
+      "note": "Contact resistance 100 mOhm Max (p.1, CHARACTERISTICS); converted 100 mOhm = 0.1 Ohm. Maximum limit.",
+      "source": {
+        "page": 1,
+        "row": "Contact Resistance",
+        "table": "CHARACTERISTICS"
+      },
+      "unit": "Ohm"
+    },
+    "t_op": {
+      "max": 85,
+      "min": -40,
+      "note": "Ambient temperature -40 C to +85 C, no condensation (p.1, CHARACTERISTICS). Informational; relay model has no temperature parameter.",
+      "source": {
+        "page": 1,
+        "row": "Ambient Temperature",
+        "table": "CHARACTERISTICS"
+      },
+      "unit": "C"
+    },
+    "t_operate": {
+      "max": 0.01,
+      "note": "Operate time 10 ms Max (p.1, CHARACTERISTICS). Datasheet gives Max only, so typ is left empty; model uses 10 ms from the max limit.",
+      "source": {
+        "page": 1,
+        "row": "Operate Time",
+        "table": "CHARACTERISTICS"
+      },
+      "unit": "s"
+    },
+    "t_release": {
+      "max": 0.01,
+      "note": "Release time 10 ms Max, without coil diode (p.1, CHARACTERISTICS). Datasheet gives Max only, so typ is left empty; model uses 10 ms from the max limit.",
+      "source": {
+        "page": 1,
+        "row": "Release Time",
+        "table": "CHARACTERISTICS"
+      },
+      "unit": "s"
+    },
+    "v_coil": {
+      "note": "Nominal coil voltage: ordering code 012 = DC 12 V; COIL RATINGS (at 23 C), L (0.2 W) coil table, 12 VDC row (p.2). Max continuous voltage is 130 % of nominal = 15.6 V (same table, not a template field).",
+      "source": {
+        "page": 2,
+        "row": "Coil Nominal Voltage (VDC) = 12",
+        "table": "COIL RATINGS (at 23 C) - L (0.2 W) coil"
+      },
+      "typ": 12,
+      "unit": "V"
+    },
+    "v_contact": {
+      "max": 277,
+      "note": "Max. switching voltage 277 VAC (p.1, CONTACT PARAMETERS). Max. switching power is 5000 VA (same table, not a template field).",
+      "source": {
+        "page": 1,
+        "row": "Max. Switching Voltage",
+        "table": "CONTACT PARAMETERS"
+      },
+      "unit": "V"
+    },
+    "v_contact_max": {
+      "max": 20,
+      "note": "Maximum switching current 20 A (p.1, CONTACT PARAMETERS). Informational; not passed to the relay model by the template.",
+      "source": {
+        "page": 1,
+        "row": "Max. Switching Current",
+        "table": "CONTACT PARAMETERS"
+      },
+      "unit": "A"
+    },
+    "v_dropout": {
+      "min": 1.2,
+      "note": "DERIVED from the datasheet limit: Drop-Out Voltage (Min) is 10 % of nominal coil voltage (p.2, L coil table); 0.10 x 12 V = 1.2 V. It is a minimum limit.",
+      "source": {
+        "page": 2,
+        "row": "Drop-Out Voltage (Min) = 10 % of coil nominal voltage",
+        "table": "COIL RATINGS (at 23 C) - L (0.2 W) coil"
+      },
+      "unit": "V"
+    },
+    "v_pickup": {
+      "max": 9,
+      "note": "DERIVED from the datasheet limit: Pick-Up Voltage (Max) is 75 % of nominal coil voltage (p.2, L coil table); 0.75 x 12 V = 9 V. It is a maximum limit, not a typical operating point.",
+      "source": {
+        "page": 2,
+        "row": "Pick-Up Voltage (Max) = 75 % of coil nominal voltage",
+        "table": "COIL RATINGS (at 23 C) - L (0.2 W) coil"
+      },
+      "unit": "V"
+    }
+  },
+  "identity": {
+    "description": "Power relay, 12 VDC 0.2 W coil, 1 Form A (SPST-NO), 20 A max switching current, 277 VAC max switching voltage, THT 4-pin",
+    "family": "JZC-11FH",
+    "manufacturer": "QLRELAY",
+    "mpn": "JZC-11FH 012-1H1L",
+    "variant": "spst_no"
+  },
+  "kind": "electromech.relay",
+  "package": {
+    "fields": {
+      "pin_count": {
+        "typ": 4,
+        "unit": ""
+      }
+    },
+    "mounting": "tht",
+    "name": "THT 4-pin (18.2 x 10.2 x 15.5 mm), standard 1.3 mm load leads",
+    "pins": [
+      {
+        "function": "coil+",
+        "name": "COIL+",
+        "number": "1"
+      },
+      {
+        "function": "coil−",
+        "name": "COIL−",
+        "number": "2"
+      },
+      {
+        "function": "no",
+        "name": "NO",
+        "number": "3"
+      },
+      {
+        "function": "com",
+        "name": "COM",
+        "number": "4"
+      }
+    ]
+  },
+  "provenance": {
+    "author": "BetterSPICE Part Wizard",
+    "created": "2026-12-24T14:27:11Z",
+    "datasheet": {
+      "file": "C:\\Users\\admin\\Desktop\\工作区\\datasheets\\QLRELAY_JZC-11FH_20A_official_20241025.pdf",
+      "revision": "QL JZC-11FH 18A.pdf, PDF creation date 2024-07-01; official QLRELAY JZC-11FH (20A) attachment downloaded 2026-12-24",
+      "sha256": "88dba2e852a97e21931a2dc6a70a4be13a07eeed155ec85059afaf82e163253a",
+      "url": "https://www.qlrelay.com/ProductDetail/9778495.html"
+    },
+    "notes": "SOURCE: The official QLRELAY JZC-11FH (20A) page (ProductDetail/9778495.html, attachment 20241025134903671b314f365d7.pdf) and the LCSC C22384972 mirror are the same 3-page document (checked visually, all pages). The official page's feature list says 16A/277VAC and 20A/250VAC, while the PDF p.1 table says 18A 277VAC and 20A 125VAC (Max. Switching Current 20A); this part follows the PDF. PIN NUMBERS: not printed on the p.3 wiring/outline drawings. Number-to-pad geometry and terminal roles were taken from the LCSC C22384972 EasyEDA pinout and footprint: pins 1 and 2 are the left-hand (bottom-left, top-left) coil terminals; pin 3 is the right-hand NO contact; pin 4 is the COM contact. Coil is non-polarized (LCSC: 'Non-Polarized - Single Coil'); pin 1=coil+ and pin 2=coil- is an arbitrary convention. Pinout evidence is in JZC-11FH_012-1H1L_evidence/ (pinout.svg, footprint.svg, pinout_footprint_render.png). The p.3 outline gives 18.2 x 10.2 x 15.5 mm, while the p.1 feature bullet says 18.4 x 10.2 x 15.5 mm; package name uses the outline drawing.",
+    "tool": "BetterSPICE Part Wizard"
+  }
+}
