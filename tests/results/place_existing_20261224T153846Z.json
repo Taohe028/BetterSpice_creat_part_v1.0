@@ -1,0 +1,198 @@
+{
+  "schema": "bspice-fastpath-benchmark/1.2",
+  "timestamp": "2026-12-24T15:38:49Z",
+  "app_version": "1.2.0",
+  "pre_circuit": {
+    "name": "untitled 2",
+    "parts": 14,
+    "wires": 26,
+    "dirty": true
+  },
+  "live_place_existing": {
+    "schema": "bspice-fastpath-timing/1.2",
+    "tool_version": "1.2.0",
+    "timestamp": "2026-12-24T15:38:48Z",
+    "total_s": 1.442,
+    "budget_s": 30.0,
+    "within_budget": true,
+    "phases": [
+      {
+        "name": "status",
+        "seconds": 0.185
+      },
+      {
+        "name": "get_circuit_before",
+        "seconds": 0.186
+      },
+      {
+        "name": "place_part",
+        "seconds": 0.283
+      },
+      {
+        "name": "focus_select_screenshot",
+        "seconds": 0.584
+      },
+      {
+        "name": "get_circuit_and_verify",
+        "seconds": 0.204
+      }
+    ],
+    "command": "place",
+    "ok": true,
+    "mpn": "JZC-11FH 012-1H1L",
+    "id": "K2",
+    "at": [
+      28,
+      1
+    ],
+    "rot": 0,
+    "drawing_todo": [
+      "todo OPEN_PIN: K2 pin coil+ at (26, -2) is not connected. Fix: Wire K2 pin coil+ into the circuit, or delete K2 if it is not needed.",
+      "todo OPEN_PIN: K2 pin coil- at (26, 4) is not connected. Fix: Wire K2 pin coil- into the circuit, or delete K2 if it is not needed.",
+      "todo OPEN_PIN: K2 pin com at (30, 4) is not connected. Fix: Wire K2 pin com into the circuit, or delete K2 if it is not needed.",
+      "todo OPEN_PIN: K2 pin no at (30, -2) is not connected. Fix: Wire K2 pin no into the circuit, or delete K2 if it is not needed."
+    ],
+    "verification": {
+      "ok": true,
+      "failures": [],
+      "instance": {
+        "id": "K2",
+        "p": {
+          "diode": 0,
+          "imax": 20,
+          "model": "JZC-11FH 012-1H1L",
+          "rcoil": 720,
+          "ron": 0.1,
+          "t_op": 0.01,
+          "t_rel": 0.01,
+          "vcoil": 12,
+          "vdrop": 1.2,
+          "vmax": 277,
+          "vpick": 9
+        },
+        "pins": [
+          [
+            26,
+            -2
+          ],
+          [
+            26,
+            4
+          ],
+          [
+            30,
+            4
+          ],
+          [
+            30,
+            -2
+          ]
+        ],
+        "type": "relay",
+        "variant": "spst_no"
+      },
+      "pins": [
+        [
+          26,
+          -2
+        ],
+        [
+          26,
+          4
+        ],
+        [
+          30,
+          4
+        ],
+        [
+          30,
+          -2
+        ]
+      ],
+      "variant": "spst_no",
+      "type": "relay",
+      "selection": [
+        "K2"
+      ],
+      "view": {
+        "center": [
+          28,
+          1
+        ],
+        "zoom": 1.3
+      },
+      "existing_parts_unchanged": true,
+      "wires_unchanged": true,
+      "screenshot": {
+        "bytes": 93078,
+        "mode": "app",
+        "source": "canvas (the user's view)",
+        "written": "C:\\Users\\admin\\AppData\\Local\\Temp\\bspice_timing_5azvsbd2\\K2_placement.png"
+      },
+      "expected_p": {
+        "vcoil": 12.0,
+        "rcoil": 720.0,
+        "vpick": 9.0,
+        "vdrop": 1.2,
+        "t_op": 0.01,
+        "t_rel": 0.01,
+        "ron": 0.1,
+        "imax": 20.0,
+        "vmax": 277.0,
+        "diode": 0.0
+      }
+    }
+  },
+  "error": null,
+  "cleanup": {
+    "removed_id": "K2",
+    "pre_view": {
+      "center": [
+        34.17467446032037,
+        4.341214290394675
+      ],
+      "zoom": 1.1189203693525742
+    },
+    "post_cleanup_view": {
+      "center": [
+        34.17467446032037,
+        4.341214290394675
+      ],
+      "zoom": 1.1189203693525742
+    },
+    "post_cleanup_selection": [],
+    "doc_equal_before": true,
+    "selection_matches_before": true,
+    "view_matches_before": true,
+    "circuit_name_after": "untitled 2",
+    "dirty_after": true
+  },
+  "offline_build_fixture": {
+    "spec": "tests/fixtures/jfc0603-1500fs.spec.json",
+    "ok": true,
+    "total_s": 0.077,
+    "within_budget": true,
+    "validate": {
+      "ok": true,
+      "exit": 0,
+      "errors": 0,
+      "warnings": 0,
+      "message": "validated 1 part file(s): 0 error(s), 0 warning(s)"
+    },
+    "risk": {
+      "level": "high",
+      "flags": [
+        "high_risk_kind",
+        "source_search_snippet"
+      ],
+      "requires_quick_review": true,
+      "derived_fields": []
+    },
+    "note": "Template+spec+validate+sanity only; no eeworld lookup time, no app install/place."
+  },
+  "screenshot": {
+    "path": "C:\\Users\\admin\\AppData\\Local\\Temp\\bspice_timing_5azvsbd2\\K2_placement.png",
+    "bytes": 93078,
+    "sha256": "1e896929b7c7822c774e1cd593dd80167dbf59c52b3cabbe0025ec6307e35e85"
+  }
+}
