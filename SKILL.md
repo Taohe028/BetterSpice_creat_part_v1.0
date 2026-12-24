@@ -1,116 +1,155 @@
 ---
 name: betterspice-create-part-v1-0
-description: 在 BetterSPICE 1.2.0 里按数据手册新建元件模型并放进电路时用——库（160,807 个模型）里没有这个型号、要填「新建元件」向导、要写或改 .bspart、要放一个共模电感/保险丝/压敏电阻等自定义元件时，也用于核对已建好的 .bspart 是否正确。含元件向导各字段取值、数据手册核对（必须看渲染图）、bspice 控制接口落地、以及交付前必须交给子 agent 的独立终检。用户说“新建元件模型 / 建个模型 / 元件向导 / 数据手册填表 / 没有这个模型 / 放一个共模电感”时也用。
+description: 在 BetterSPICE 1.2.0 里查参数、新建或放置元件（.bspart）时用，默认 ≤3 分钟。优先在 datasheet.eeworld.com.cn 查「规格参数」网页，不下载 PDF；含网页查参、继电器/共模电感/保险丝/压敏字段映射、bspice 落地与快速自检。用户说“新建元件模型 / 建个模型 / 元件向导 / 数据手册填表 / 没有这个模型 / 放一个共模电感、保险丝、继电器…”时也用。
 ---
 
-# BetterSPICE 新建元件模型（v1.0）
+# BetterSPICE 新建元件模型（v1.1 · 3 分钟快线）
 
-把数据手册里的一个型号做成 BetterSPICE 的元件（`.bspart`），放进用户已打开的电路里，最后**必须**让一个独立子 agent 复核后再交付。
+> **v1.1（2026-12-24）按用户要求重写**：参数优先查 **`https://datasheet.eeworld.com.cn/` 的「规格参数」网页**，**不下载 PDF、不逐页渲染**；整轮从用户发话到最终答复 **硬上限 3 分钟**。v1.0 的“全页 PDF 渲染 + 必须独立子 agent 深检”曾耗时约 30 分钟，已从本 skill 流程移除；会超过 3 分钟的独立深检不属于本 skill。
 
-## 入口
+## 3 分钟时间盒（先计时，再动手）
 
-- 用户说「在 BetterSPICE 里建一个 X 的模型 / 放一个 X / 没有这个模型 / 按这份数据手册填 / 元件向导帮我填」时走这里。
-- 适用：BetterSPICE 1.2.0（Windows）。本机安装在 `D:\BetterSPICE`，命令行 `D:\BetterSPICE\bspice.exe`（下简称 `bspice`），已打开的窗口由它可以驱动。
-- 两条腿：
-  - **控制接口** `bspice app …`：直接改用户当前窗口里的电路、元件库；不需要点界面。**CUA 访问 BetterSPICE 被拒或超时（APP_ACCESS_TIMED_OUT）时不要重试 CUA，改用这条。**
-  - **数据手册**：PyMuPDF 读文字 + **渲染页面看图**。详细方法在 `references/datasheet-verification.md`。
-- 先看 `references/wizard-fields.md`（各 kind 的字段 key 与向导中文标签）、`references/cli-workflow.md`（命令与 PowerShell 抓输出的坑）、`references/subagent-check-template.md`（终检提示词）。
-- 产物落点（交付时逐一确认）：
-  - 用户元件库：`%APPDATA%\BetterSPICE\parts\<slug>.bspart`（`create-part` 自动写，会进「我的元件」）
-  - 用户要求的库副本：`D:\BetterSPICE\parts\library\<slug>.bspart`
-  - 工作区副本：`<工作区>\<MPN>.bspart`（复核用）
-  - 若已经放置：当前打开电路的 `doc.partDefs` 里有该元件定义，`doc.parts` 里有它的实例
+目标 **2:30 完成**，**3:00 硬停**。耗时主要靠：网页查参 + 一份模板 + 一次校验 + 一次放置；**不做** PDF 下载、二进制/源码考古、长篇报告、开放式终检。
 
-## 步骤
+| 累计时间 | 必须做完 | 达标线 |
+|---|---|---|
+| 0:00–0:15 | `bspice app status`、`parts-list --query <MPN>`；需要时抓一次 `get-circuit` | 已有同型号就跳 §A，直接放置 |
+| 0:15–0:45 | eeworld 查参：`web_search` 的 site 查询 → 读规格参数表 | 拿到准确 MPN 的必填值 + 来源 URL；最多 2 次搜索 |
+| 0:45–1:10 | 取模板 → 写 `.bspart` → `parts validate` | 0 error(s), 0 warning(s) |
+| 1:10–1:25 | `create-part` → 复制 library/工作区 → 回读 `partDefs` | `applied:true`；字段进 `doc.partDefs` |
+| 1:25–1:45 | `place-part` → `view-focus` → `select` → `screenshot` → 回读 `K?` | 实例在、`p` 对、截图能看到 |
+| 1:45–2:20 | 固定自检清单（§6）；不合格只修一次 | 数值/列/单位/空项/实例一致 |
+| 2:20–2:50 | 给最终答复（短平快） | ≥2:50 不再开新调查；3:00 前发完 |
+| 异常时 | 来源缺必填/冲突/工具拒绝：**在 0:50 前换回退或停下问** | 不把一轮拖过 3 分钟；不把缺失写成 PASS |
 
-### 0. 先看现场
+- 每次查资料设 **≤35 秒**：30 秒拿不到关键字段就换来源或停下说明；不要把“再核实一下”变成又一轮 PDF 下载。
+- 只做一次 `create-part`；不要先建档再用别的来源 `--replace`。来源先定好（见 §1）。
+- 不生成 `验收报告.md`、不建大证据包、不跑 `tools.json`/源码/手册全集，除非用户明确要求；截图 + 最终答复就够。
+- 本 skill 不启动独立子 agent、不等待独立复核；完成固定自检即交付。若用户另行点名要求完整复核，那是另一次任务，不纳入本 skill 的 3 分钟承诺。
+- 如果确实无法在 3 分钟内得到完整结果：如实报 **已完成到哪一步、缺什么**，不要为赶时间编造或把未完成说成 PASS。
 
-1. `bspice app status` → 要看到 `"mode":"app"`、`"reachable":true`，并记下当前电路名 / 元件数。够不到窗口就请用户先打开 BetterSPICE，别改用 headless 冒充。
-2. `bspice app tools > tools.json` 看当前版本的工具和参数 schema；每个命令都能 `bspice app <command> --help`。
-3. 查重：`bspice app parts-list --query <MPN>`，已有就改它（`--replace`），别重复建。
-4. 把当前电路抓下来存成文件（**用 `cmd /c` 重定向**，见 references）：看已有元件的坐标、空位、当前 view；`bspice app screenshot -o <png>` 看一眼。
-5. 数据手册：用户给路径就用它；没给就找厂商官网/LCSC 的官方 PDF，下到 `<工作区>\datasheets\`，保留原文件名。
+## 工具与数据源
 
-### 1. 把手册读透（动笔前）
+- BetterSPICE 1.2.0（Windows）：`D:\BetterSPICE\bspice.exe`（下称 `bspice`）。用 `bspice app …` 控制已打开窗口；**不要**重试 CUA。
+- 查参数：**首选 `https://datasheet.eeworld.com.cn/`**。页面直接有「概述」「规格参数」「熔断 I²t / 额定电流 / 冷电阻」等行；**不点“下载文档/下载 PDF”**。操作方法、URL 规律、WAF 处理与例子见 `references/eeworld-lookup.md`。
+- 字段对照：`references/wizard-fields.md`（CMC / 保险丝 / 压敏 / **继电器**；含模型映射和已验证示例）。
+- 命令与 PowerShell 坑：`references/cli-workflow.md`。
+- **PDF 只是回退**：仅当 eeworld 无此型号 / 缺必填项 / 数值冲突且时间允许（或用户主动给了 PDF）才用；方法见 `references/datasheet-verification.md`。不要再“每页必须渲染”。
+- `references/subagent-check-template.md` 是旧版遗留的独立复核模板，**不用于默认流程**。
 
-1. PyMuPDF：`page.get_text()` 拿文字，`page.find_tables()` 拿表格；**每一页都要 `get_pixmap(dpi=150~220)` 渲染成 PNG 看图**——文字抽取会把表格按列拆乱、也会完全漏掉曲线图。
-2. 找**准确型号那一行**（不是相邻行），把每个参数的 **最小/典型/最大、单位、测试条件、脚注** 抄下来，记下页码（填「在数据手册中的位置」）。
-3. 有曲线/图的（例如 MOV 的钳位、共模电感的 CM/DM 阻抗）：**图是数据**。要读就按坐标轴刻度校准后读，交付时标「**图读，典型**」，不要写成表格值。
-4. 核对版本：旧网页表、旧 PDF、新 PDF 可能打架（例：JFC2410 旧 18 mΩ/67.245 A²s，06-16-25 版 11.0 mΩ/75.245 A²s）→ **以最新官方 PDF 为准**，有出入就报告。
-5. 手册没有的：**记成「手册无」**，不要从别的型号/经验补。
+## A. 已有此型号：直接放置（最快 < 30 秒）
 
-### 2. 定字段（wizard 字段 ↔ bspart key）
+用户说「放一个 X」而 `parts-list --query <MPN>` 已能查到准确 MPN 时：
 
-- 用 `bspice parts new --template <kind> -o <file>.bspart` 拿模板（kind 例：`passives.cmc`、`protection.fuse`、`protection.mov`）。模板 `note` 就是字段的取值提示。
-- 逐个把手册值放进对应的 `{min|typ|max, unit}`；**Max 值放 `max`，Typ 放 `typ`，别串列**。单位严格：`mΩ→Ω`（50mΩ=0.05）、`pF→F`（360pF=3.6e-10）、`mH→H`（10mH=0.01）。
-- 常用 kind 的完整字段表见 `references/wizard-fields.md`（CMC / 保险丝 / 压敏电阻，含模型参数默认与推导）。
-- `identity`：mpn、manufacturer、family、description；`package`：mounting（`smd`/`tht`）、name、pins（number/name/function，要与符号的 a1/b1/a2/b2 或 a/b 对应）。
-- 只有需要覆盖模型默认时才写 `model.live.p`（如 `k=0.995`）。
-- **不支持/没把握的 kind**：不要臆造 key；停下问用户或只做模板里有的字段。
+1. `bspice app status` 确认窗口已开；`get-circuit` 看现有占位。
+2. `place-part --part-ref '<MPN>' --at x,y --id K1`（MPN 有空格时用 `--part-ref`，不要用位置参数；见 cli-workflow）。
+3. `view-focus --ids K1` → `select --ids K1` → `screenshot -o <工作区>\<...>_placed.png`。
+4. `get-circuit` 核对 `K1` 的 `type/variant/p` 和 pins；原有元件/导线未变。
+5. 交付：位号/位置/文件路径/实例 `p`/截图；未要求接线则说明 `OPEN_PIN` 属正常，不保存未要求保存的电路。
+6. 不再重复查手册、不再 `create-part`、不再终检；除非用户要求“重新建”或发现现有件不匹配。
 
-### 3. 空项与估值（硬性）
+## B. 新建型号
 
-- 手册没有的字段：**留空**，并在交付里写清：字段 → 「手册无」→ 模型于是用什么默认值（从模板 note、`bspice app tools` 描述、用户手册里查）→ 对仿真有没有影响。
-- 必须填的（带 `*`）不能空；空着会被检查拦下（例：`Inductance per winding` required）。
-- 估算/图读：值里或 `note` 里写明依据（页码+曲线名+「图读」），不要放进「来自数据手册」的口径；能问就先问。
-- **禁止偷偷留空或把估值当真值。** 每次填完都要主动列出「空项清单」。
+### 0. 先看现场（≤15 秒）
 
-### 4. 建元件、校验、落盘
+1. `bspice app status` → 必须 `"mode":"app"`、`"reachable":true`；记下当前电路名/元件数。
+2. `bspice app parts-list --query <MPN>` 查重：已有同型号就改走 §A（或按用户要求 `--replace`；不要重复建）。
+3. 需要放置时抓一次 `get-circuit`（**用 `cmd /c` 重定向**，见 references）并看 `screenshot`；后面够用就不再反复抓。
+4. 不跑 `tools.json`、不查源码/二进制；需要命令用法可看现成 references。
 
-1. 写 UTF-8 JSON（用 Python 写，别用 PowerShell 默认编码写中文）。`bspice parts validate <file>.bspart` → 必须 `0 error(s), 0 warning(s)`。
-2. 进应用：`bspice app create-part --bspart @<file>.bspart`；已存在则加 `--replace`。
-   - 成功回 `{"applied":true,"summary":"Part <MPN> (<type>)"}`；写进 `doc.partDefs` 与 `%APPDATA%\BetterSPICE\parts\`。
-3. 回读确认：`bspice app parts-list --query <MPN>`（应出现 user 来源）；`bspice app get-circuit` 里 `doc.partDefs[<MPN>].electrical` 有你填的全部字段。
-4. 把同一份 `.bspart` 复制到 `D:\BetterSPICE\parts\library\`，并在工作区留一份。
-5. `--replace` 后要再看 `get-circuit`：**已放置实例的 `p`（l/dcr/k/irated/model…）还在，没有被改掉或挪位**（用户可能刚拖过位置，别“纠正”回去）。
+### 1. 快速查参数（0:15–0:45，eeworld 优先）
 
-### 5. 放置
+1. **先查 eeworld**：按 `references/eeworld-lookup.md`，用 `web_search` 搜  
+   `site:datasheet.eeworld.com.cn "<MPN>" 规格参数`（必要时加 `site:datasheet.eeworld.com.cn "<MPN>"`）。
+2. 只要**准确型号那一行/那一页**：记下 数值、单位、列别（Typ/Max/Min/范围）、测试条件、页面的 MPN/厂商/封装。页面标题或参数表的“型号”必须等于目标 MPN，不能拿相邻型号/同系列值。
+3. eeworld 页面常有「概述」「规格参数」两处：**以具体规格参数表的行值为准**；概述用于补缺/核对，不覆盖表值。把 **eeworld URL + 行名 + 原值** 记在草稿。
+4. **不下载 PDF、不渲染页面。** 若 `web_fetch` 遇 WAF/验证码：直接用 `web_search` 结果中已经出现的参数表摘要；最多重试一次，别耗在验证码上（见 eeworld 参考）。
+5. eeworld 搜不到/缺必填/明显冲突：25 秒内换回退（用户给的 PDF、LCSC/厂商网页）；仍不行就停，告诉用户缺哪个字段，**不要猜**。
+6. **只有网页无此参数**才写「页面无/手册无」；不要从别的型号或经验补。
 
-1. 从 `get-circuit` 的 pins 算出现有元件占的范围，挑一块**空位**的网格点 `at`（先 `screenshot` 确认）；不要压线/压元件。
-2. `bspice app place-part <MPN> --at x,y [--rot 0|90|180|270] [--id L1]` → 回 `"added":["L1"]`。
-   - 回里的 `drawingTodo` 有 `OPEN_PIN …` 是**未接线**的提示；只要用户没要求接线，属正常，交付时说明「引脚待接」。别擅自 wire 改电路。
-3. 让用户看见：`bspice app view-focus --ids L1` + `bspice app select --ids L1`；`screenshot -o ...png` 自查：符号对、标签显示正确 MPN。
-4. `get-circuit` 核对实例参数：`p.l`、`p.dcr`、`p.k`、`p.irated`、`p.model`；`partDefs` 的 `z100` 等“仅保存”字段在。
-5. 保存：用户要求才 `bspice app save-circuit [path]`；未保存的 untitled 电路不要乱存成别人的文件。
+### 2. 定字段
 
-### 6. 交付前：子 agent 独立终检（**必须**）
+- 需要新件时，取一次模板：`bspice parts new --template <kind> -o <file>.bspart`。只取所需 kind；不要读模板以外的内部文件。
+- 按 `references/wizard-fields.md` 填 `electrical.<key> = {min|typ|max, unit, note}`：**Max 放 max，Typ 放 typ，Min 放 min**；单位换 SI（mΩ→Ω：14 mΩ=0.014；pF→F；mH→H；mV→V）。
+- `identity`：mpn、manufacturer、family、description；继电器还要 `identity.variant`（如 `spst_no`）。`package`：mounting、name、pins（number/name/function）。
+- 只有要覆盖模型默认值才写 `model.live.p`（如 CMC 的 `k`）；不要重复抄所有派生值。
+- 网页来源写进 `note` 和 `provenance`（`datasheet.url`、访问日期），**不要编造 PDF 页码**；若用 PDF 回退才写页/表。简短备注即可，别写成小作文。
+- 不支持/没把握的 kind：不要造 key；停下问或只用模板已有字段。
 
-1. **不要自己说“检查过了”就交**。用 `subagent` 起一个独立复核（用 `subagent`，不要 `subagent_fork`），提示词用 `references/subagent-check-template.md`，填好：MPN、数据手册 PDF 绝对路径、`.bspart` 路径、`get-circuit` 快照路径、以及你要的判定输出格式。
-2. 提示词要求它：**自己渲染手册页面看图**、逐字段对（值 / min-typ-max 列 / 单位 / 型号 / 封装引脚 / 空项是否真缺 / 图读是否标注 / `bspice parts validate` / 放置实例的 `p`）；只读不改文件。
-3. 等它回：`PASS` 才可交付。有 `FAIL` / 疑点 → 按它的证据改（改 bspart → `create-part --replace` → 校 validate → 重新 copy）→ 用 `send_message` 让**同一个子 agent** 复核到你拿回 PASS。
-4. 交付里写上子 agent 的结论（PASS 或未通过的问题），以及它指出的空项。
+### 3. 空项与推导（硬性）
 
-### 7. 交付给用户
+- 来源没有的字段：**留空**，并在交付里列：字段 →「eeworld 页面无/手册无」→ 模型默认值 → 对仿真影响。
+- 必填（`*`）不能空；空着会被 validate 拦。
+- 派生值（例：pickup=75%×Vcoil、fuse `itrip`、MOV `alpha`）写公式并标「推导」；网页/图读/估算也标依据，绝不冒充手册原值。
+- 不偷偷留空、不拿估值当手册值；每次交付主动列空项清单。
 
-一段话说清：放好的位号/位置（截图）、元件文件路径（4 处）、逐字段来源（页码）、**空项清单 + 原因 + 默认值影响**、validate 结果、子 agent 的终检结论。对方若问“为什么空着”，直接引用清单，不要等被问。
+### 4. 建元件、校验、落盘（0:45–1:25）
 
-## 容易出错的地方
+1. 用 Python 写 UTF-8 JSON（不要用 PowerShell 默认编码写中文）。`bspice parts validate <file>.bspart` → 必须 **0 error(s), 0 warning(s)**（提示文字在 stderr，退出码 0；用 `cmd /c … >out 2>err` 抓）。
+2. `bspice app create-part --bspart @<file>.bspart`；已有同名件按用户意图才加 `--replace`。应回 `"applied":true`。
+3. `get-circuit` 回读 `doc.partDefs[<MPN>].electrical` 有全部字段；`parts-list --query <MPN>` 看到该 user 件。`--replace` 后必须确认原实例 `p` 和位置没丢/没被改（用户刚拖过的不纠正）。
+4. 把 AppData 里的 `<slug>.bspart` 原样复制到 `D:\BetterSPICE\parts\library\` 和工作区 `<工作区>\<MPN>.bspart`（只复制一次；不等待多个校验往返）。
+5. 注意 `parts-list` vs `list-parts`：`parts-list` 查用户/库内 `.bspart`；`bspice app list-parts --query` 查库列表。别把它们当 16 万内置模型搜索；模型库搜索只作参考，不影响本流程。
 
-- **只看文字抽取**：表格会错位/散列，曲线图会不见。必须渲染页面用眼睛看；「手册没有」这句话只能在看过页面后说。
-- **列串了**：Max 值填到典型、Typ 当最大；「仅保存」字段（`z100`、`t_op`）不参与仿真但仍要填对。
-- **单位没换**：Ω/ mΩ、F/ pF、H/ mH、A2s。R_cold=11mΩ 要写 `0.011`，C=360pF 要写 `3.6e-10`。
-- **版本冲突**：旧网页和最新 PDF 数字不同（JFC2410 的 18→11 mΩ、67.245→75.245）→ 用最新 PDF 并报告差异。
-- **空项不报 / 拿估值当手册值**：这是用户明确发过火的点。空项必须列原因+默认值；估算/图读必须标注。
-- **`--replace` 之后不复核**：会不知道 partDefs 更新了没有、实例参数是否还完整。
-- **擅自 wire / 保存**：用户只说“放置”就只放置；`OPEN_PIN` 是正常提示。
-- **PowerShell 抓 CLI 输出**：`bspice app get-circuit` 的输出直接捕获会丢/乱码 → 用 `cmd /c "bspice.exe app get-circuit > out.json 2> err.txt"`，再用 Python 读 UTF-8；控制台中文 print 可能 UnicodeEncodeError → 写 UTF-8 文件再用 read 看。读文件用 `Get-Content -Encoding UTF8`。
-- **CUA 超时反复重试**：`cua.getApp` 报 `APP_ACCESS_TIMED_OUT` 后不要重试，走 `bspice app`。
-- **改到用户刚动过的布局**：位置/缩放变了（用户拖过元件）不要还原；只读现状。
-- **模型默认值不是手册值**：如 MOV 的 `alpha`/`r_bulk`、保险丝的 `r_hot`/`t_arc`、cmc 的 `k`。要改必须写依据（例如把 MOV 的 alpha 按钳位点 925V@50A 反推 ≈21.6）并标「推导/图读」。
-- **元件库查重**：`parts-list`（用户 .bspart）和 `list-parts`（模型库）是两条命令，别弄反；`parts-list --query` 用来找人建过的元件。
+### 5. 放置（1:25–1:45）
 
-## 怎样算办成
+1. 从 `get-circuit` 的 pins 算空位（或看截图右侧空白），选不压线/不压元件的网格 `at`。
+2. `bspice app place-part --part-ref '<MPN>' --at x,y [--rot 0|90|180|270] [--id K1]`。MPN 含空格/标点时用 `--part-ref`；不要先传下划线文件名（会拒绝）。
+3. `view-focus --ids K1` → `select --ids K1` → `screenshot -o <工作区>\<MPN>_placed.png`。
+4. `get-circuit` 核对实例：`type`、`variant`、pins、`p`（继电器核对 `vcoil/rcoil/vpick/vdrop/t_op/t_rel/ron/imax/vmax/diode/model`）。
+5. `drawingTodo` 的 `OPEN_PIN` 只表示引脚未接，用户只让放置时交付说明即可；**不要擅自 wire**。用户要求才 `save-circuit`；untitled 电路不要乱存。
 
-- `.bspart` 在 `%APPDATA%\BetterSPICE\parts\` 与 `D:\BetterSPICE\parts\library\`（+工作区副本）；`bspice parts validate` 0 error / 0 warning。
-- `bspice app parts-list --query <MPN>` 能看到；`get-circuit` 的 `doc.partDefs` 有完整字段；若已放置，`doc.parts` 有实例且 `p` 对、标签与符号对（截图作证）。
-- **子 agent 终检回 PASS**（逐字段表有页码依据；空项清单已列；没有未解决的 FAIL）。
-- 最终答复含：文件位置、字段来源、**空项 + 原因 + 默认值影响**、validate 与子 agent 结论。
+### 6. 快速自检（1:45–2:20；固定清单，不扩题）
+
+- [ ] `bspice parts validate`：**0 error / 0 warning**（三份副本的哈希一致）。
+- [ ] `partDefs[MPN].electrical`：每个值 = eeworld 规格表的准确行；typ/min/max 列没串；单位已换算；不把 110 mV 当 110 V、14 mΩ 当 14 Ω。
+- [ ] 型号/厂牌/家族/封装/引脚/variant 完全对（继电器 `identity.variant` 与 `package.pins` 的函数集合一致；`coil−` 用模板的 U+2212）。
+- [ ] 空项清单：真的页面无；默认值/影响已写；推导已标注。
+- [ ] 实例 `p` 与 electrical 绑定一致；`p.model` = MPN；放置坐标空位，不压线；截图标签正确。
+- [ ] 现有元件、导线、原 partDef 没被改（新增/替换之外逐项相等）；电路未擅自保存。
+- [ ] 来源 URL/行名已记录。
+- 任一项 FAIL：只改必要的一项，再 `create-part --replace`（如已创建）+ 复查；还能在时间盒内就续，否则如实报未通过。
+
+### 7. 交付（≤3:00）
+
+用 1 屏内说清：
+- **放好了什么**：位号、网格位置、截图、是否已接线/仍 `OPEN_PIN`、是否保存。
+- **文件落点**：AppData、library、工作区、当前 `doc.partDefs`/实例。
+- **参数来源**：eeworld 链接/表行（或回退 PDF 页）；关键值 + 公共列。
+- **空项清单 + 原因 + 模型默认值影响**；推导/图读标注。
+- **validate 结果**；若走了独立复核，写其结论。
+- 没有额外要求时不写独立报告文件、不批量生成证据；有截图 + bspart + 回复即可。
+
+## 容易出错的地方（快线版）
+
+- **来源选错**：eeworld 上型号必须逐字符匹配（含空格/后缀/封装）；看中的是 `JFC0603-1500FS` 就绝不能抄成 1800FS。
+- **只看网页摘要没看表**：概述可能写的是别的测试条件；具体 `规格参数` 行优先；两者冲突要报告。
+- **列串了、单位没换**：Max→max、Typ→typ、Min→min；mΩ→Ω、pF→F、mH→H、mV→V、A²s→A2s。
+- **空项不报/估价冒充**：空项必须列原因+默认值；推导/图读必须标注。
+- **把网页无当手册无**：eeworld 没有时先快速回退；仍无才写“页面无/手册无”，并说明用户可能需自核。
+- **继电器专坑**：`electrical.t_op` 是环境温度（−40/+85 °C），不是模型时间；模型 `t_op` 来自 `electrical.t_operate`（本件 10 ms Max）。`v_contact_max` 名字像电压但实际是“Maximum switching current”A；`v_contact` 是最大切换电压 V。`coil−` 是 U+2212，不是 ASCII `-`。SPST-NO 是 4 脚，`identity.variant:"spst_no"`，别套模板默认的 5 脚 SPDT。
+- **PDF 回退坑**（只有回退才看）：扫描件无文字层要渲染；表格文字顺序会错乱；曲线只在图上。详见 `references/datasheet-verification.md`。
+- **PowerShell 抓 CLI**：用 `cmd /c` 重定向到文件；Python `print` 中文/`−` 可能 GBK 报错，设 `PYTHONIOENCODING=utf-8`。别让工具输出处理占掉一半时间。
+- **擅自 wire/save**：用户只说放置就只放置；未要保存不保存。
+- **用户刚拖过布局**：只读；不恢复位置/缩放；`--replace` 只确保 p 还在，不纠正位置。
+- **CUA 超时**：不重试，走 `bspice app`。
+- **查重**：`parts-list`（用户/库 `.bspart`）与 `list-parts`（`bspice app list-parts --query`）分工见 cli 参考。
+
+## 怎样算办成（快线）
+
+- 在 **3 分钟内**完成并答复（目标 2:30；本 skill 不从默认流程起子 agent；超时先如实报阶段，不编 PASS）。
+- `.bspart` 在 AppData、`D:\BetterSPICE\parts\library\` 和工作区三处一致；`parts validate` **0 error/0 warning**。
+- `doc.partDefs[MPN]` 有完整字段；若已放置，`doc.parts` 有实例，`p`/pins/variant/标签和截图对；未要求接线则保持 `OPEN_PIN`。
+- 交付含来源 URL/行、空项+默认值影响、validate、截图；不把未完成说成 PASS。
 
 ## 什么时候停下交给用户
 
-- 手册前后版本/多来源数字打架，或关键数值（如 L、DCR）手册查不到：先问。
-- 字段没把握该放 min/typ/max 哪列、或不清楚一个估计值是否该填：问。
-- 没有对应的 kind/模板，或必须自定义符号（`create-part` 要 `--justify`）：说明后问。
-- 用户只让“放置”却要求接到电路某个点：接线方案先确认。
-- 子 agent 复核有无法修的 FAIL：如实报告，不交付为“已完成”。
-- 要覆盖用户已有的元件/文件、或保存/改名/删除：先问。
+- 来源 25–35 秒内找不到/被 WAF 挡住且回退也无必填值：停，说明缺哪个字段；不要猜。
+- 来源之间关键数值冲突且影响选型/安全：报告冲突，按更具体的规格表填并注明；不确定先问。
+- 没有 kind/模板或必须自定义符号（`create-part --justify`）；字段列别/估值没把握；用户只让放置却要接线方案；覆盖已有件/保存/改名/删除——先问（或只做已授权部分）。
+- 时间盒到了仍有未修 FAIL：如实报「未完成/未 PASS」，不满足“已完成”口径。
+
+## 独立深检（不属于本 skill 的 3 分钟快线）
+
+- 本 skill 的正常执行不含独立子 agent 终检，也不逐页看 PDF；不要因为“务必复核”的旧习惯拖过 3 分钟。
+- 若用户另行明确要求“完整独立终检 / 重新逐页查 PDF”，按另一项独立任务处理，不在本 skill 的 3 分钟承诺内；不要把它偷偷加回默认流程。
