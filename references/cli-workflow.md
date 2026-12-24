@@ -15,6 +15,21 @@ cmd /c "D:\BetterSPICE\bspice.exe app get-circuit > %TEMP%\circ.json 2> %TEMP%\c
 
 **快线省时**：这些命令和参数已经实测好，直接按本文调用；不需要每次跑 `tools.json`、逐条 `--help` 或读源码。唯一需要抓的是 `status`、`parts-list --query`、`get-circuit` 和模板。
 
+## v1.2：优先用 `scripts/fastpath.py`（自动计时/校验/回读）
+
+```powershell
+$py = 'C:\Users\admin\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'
+$fp = '<skill>\scripts\fastpath.py'
+& $py $fp place --mpn '<MPN>' --at 28,1 --id K2 --screenshot '<out.png>' --report '<timing.json>' --budget 30
+& $py $fp build --spec '<spec.json>' --out '<file>.bspart' --report '<timing.json>'
+& $py $fp install --bspart '<file>.bspart' --workspace-copy '<workspace>\<MPN>.bspart'
+& $py $fp assess --bspart '<file>.bspart' --source-level page
+```
+
+- `place` 的 `--report` JSON 自带 `total_s`、`phases`、`within_budget`、`verification.ok/failures`；不用再逐条手工跑然后拼报告。
+- 它直接传 argv，所以 MPN 含空格（`--mpn 'JZC-11FH 012-1H1L'`）不需要 shell 引号技巧；`--part-ref` 问题在脚本内部处理。
+- 手工命令（下面）保留给排障/自定义步骤；不要两种方式重复做。
+
 ## 发现
 
 ```powershell
@@ -61,6 +76,7 @@ cmd /c "D:\BetterSPICE\bspice.exe app get-circuit > %TEMP%\circ.json 2> %TEMP%\c
 ```
 
 - **MPN 含空格/标点时**用 `--part-ref '<完整 MPN>'`（PowerShell 直接调用 `& bspice app …` 最稳；`cmd /c` 里再嵌引号易被拆词）。不要把文件名 `<MPN>.bspart` 或下划线版当 partRef，会报 `no part …`。
+- `fastpath.py place` 会自动做 `place → view-focus → select → screenshot → get-circuit` 并校验已有元件不变、p 映射、选中态和截图；失败看 `verification.failures`。`fastpath.py build` 的 `risk.requires_quick_review` 为 true 时按 SKILL §3 走窄快检。
 - `at` 是网格坐标（1 格 = 20 px @ zoom 1）。从 `get-circuit` 现有 `pins` 算空位；先 screenshot 看看。
 - 放置响应里的 `drawingTodo` `OPEN_PIN` 表示**引脚还没接线** —— 用户只说「放置」时属正常，交付时说明；别擅自连线。
 - 回读：`get-circuit` 里 `doc.parts` 新增 `L1`（`type:"cmc"`、`p:{l,dcr,irated,k,model,...}`），`doc.partDefs[MPN]` 在。
