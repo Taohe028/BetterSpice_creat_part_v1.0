@@ -1,6 +1,6 @@
 # BetterSPICE 1.2.0 向导字段 ↔ .bspart key（实测）
 
-> **参数来源（v1.1）**：默认先查 `https://datasheet.eeworld.com.cn/` 的「规格参数」网页（不下载 PDF），方法见 `eeworld-lookup.md`。下面的「手册」通称只要页面/PDF 任一处给出的值即可；网页来源写 URL+行名，不编 PDF 页码。
+> **参数来源（v1.2）**：默认先查 `https://datasheet.eeworld.com.cn/` 的「规格参数」网页（不下载 PDF），方法见 `eeworld-lookup.md`。下面的「手册」通称只要页面/PDF 任一处给出的值即可；网页来源写 URL+行名+`source.level`，不编 PDF 页码。v1.2 起可用 `scripts/units.py` 换单位，`scripts/fastpath.py build --spec ...` 按 compact spec 生成并校验 `.bspart`；不要手写所有 JSON 字段。
 
 ## .bspart 骨架
 
@@ -177,3 +177,10 @@
 - `identity.variant:"spst_no"`；EasyEDA/LCSC 引脚号：`1=coil+`、`2=coil−`、`3=no`、`4=com`（官方 p.3 无数字脚号，非极性线圈 1/2 +/− 是约定）。
 - 放置回读 `p` 示例：`vcoil12,rcoil720,vpick9,vdrop1.2,t_op0.01,t_rel0.01,ron0.1,imax20,vmax277,diode0`；无 `model` 键时引擎默认 `roff=1GΩ,lcoil=50mH,lcoil_closed=75mH,polar=0,state=0`。
 - 页面/手册冲突：官方网页特点曾写 16A/277VAC、20A/250VAC，PDF p.1 为 18A 277VAC、20A 125VAC；以你选定的来源表格为准并注明冲突，别静默混用。
+
+### fastpath.py 自动检查会覆盖的继电器规则
+
+- `identity.variant` 的 pin 函数集合必须匹配（`spst_no`: coil+/coil−/com/no；`spdt` 加 nc …）。
+- `p_coil ≈ v_coil² / r_coil`（差 >50% 报错，>20% 警告）；`v_dropout < v_pickup`；pickup 不应高于 nominal；`t_operate/t_release` 0..1 s；`coil−` 必须是 U+2212；`pin_count` 与 pins 数一致。
+- `v_coil`/`r_coil` 必填；`v_pickup`/`v_dropout` 的 note 含 `DERIVED` 会被识别并输出到 `risk.derived_fields`（不会自动阻止，但交付要说明）。
+- `fastpath.py place` 会把实例 `p` 与 `partDefs.electrical` 按 `v_coil→vcoil, r_coil→rcoil, v_pickup→vpick, v_dropout→vdrop, t_operate→t_op, t_release→t_rel, r_contact→ron, i_contact→imax, v_contact→vmax, bounce→bounce, coil_diode→diode` 逐项比对；不一致 `verification.ok=false`。
