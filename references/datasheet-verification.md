@@ -1,6 +1,6 @@
 # PDF / 数据手册回退核对（仅 eeworld 不足时）
 
-> **v1.1 起默认不下载 PDF、不逐页渲染。** 先在 `https://datasheet.eeworld.com.cn/` 查「规格参数」网页（见 `eeworld-lookup.md`）。本文件只在以下情况用：
+> **v1.1+ 默认不下载 PDF、不逐页渲染。** 先在 `https://datasheet.eeworld.com.cn/` 查「规格参数」网页（见 `eeworld-lookup.md`）。若确实用了本文件的 PDF 回退，spec/source 里标 `source.level:"pdf"`，并记文件名/页；`fastpath.py build` 会写进 provenance。本文件只在以下情况用：
 > - eeworld 查不到准确型号或缺必填字段；
 > - 网页与用户给的手册/另一来源关键值冲突；
 > - 用户明确要求“严谨复核/逐页看 PDF”。
