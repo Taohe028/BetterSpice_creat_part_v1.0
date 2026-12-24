@@ -1,0 +1,28 @@
+{
+  "mpn": "JFC0603-1500FS",
+  "manufacturer": "JDTfuse",
+  "family": "JFC0603",
+  "description": "Surface-mount fast-acting fuse, 5 A, 32 VDC, 50 A breaking capacity, 0603",
+  "kind": "protection.fuse",
+  "template": "fuse",
+  "variant": "fast",
+  "package": {
+    "name": "0603 (1608 metric) SMD",
+    "mounting": "smd"
+  },
+  "electrical": {
+    "i_rated": {"typ": 5, "unit": "A", "note": "eeworld 规格参数: 额定电流=5A"},
+    "v_rated": {"max": 32, "unit": "V", "note": "eeworld 规格参数: 额定电压 DC=32V"},
+    "r_cold": {"typ": 0.014, "unit": "Ohm", "note": "eeworld 规格参数: 标称冷电阻=14mΩ; 14mΩ→0.014Ω"},
+    "i2t": {"typ": 1.2, "unit": "A2s", "note": "eeworld 规格参数: 熔断 I²t=1.2"},
+    "i_break": {"min": 50, "unit": "A", "note": "eeworld 规格参数: 分断能力=50A"},
+    "t_op": {"min": -55, "max": 125, "unit": "C", "note": "eeworld 规格参数: 工作温度=-55°C ~ 125°C"}
+  },
+  "source": {
+    "level": "search_snippet",
+    "url": "https://datasheet.eeworld.com.cn/new_part/JFC0603-1500FS,jdtfuse,22510110.html",
+    "accessed": "2026-12-24",
+    "table": "规格参数"
+  },
+  "provenance_notes": "Test fixture from the eeworld JFC0603-1500FS page as shown in the user screenshot (also seen in the browser address bar). 标称电压降 110mV has no fuse-wizard field and is recorded here only; no datasheet PDF was downloaded. This fixture is for the v1.2 build/sanity test, not necessarily a released user part."
+}
